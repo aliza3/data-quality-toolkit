@@ -18,8 +18,23 @@ else:
     st.info("Upload a CSV to analyze, or explore the included sample dataset.")
     df = pd.read_csv("sample_data/sample_customers.csv")
 
+column_names = [str(name) for name in df.columns]
+with st.sidebar:
+    st.header("Custom validation rules")
+    required_columns = st.multiselect(
+        "Columns that must be present and populated",
+        options=column_names,
+        help="Selected fields are checked for missing columns and blank/null values.",
+    )
+    email_columns = st.multiselect(
+        "Columns to validate as email addresses",
+        options=column_names,
+        help="A simple format check. It does not verify that an address exists.",
+    )
+    st.caption("Custom findings are reported separately and do not affect the heuristic score.")
+
 profile = build_profile(df)
-checks = run_quality_checks(df)
+checks = run_quality_checks(df, required_columns=required_columns, email_columns=email_columns)
 
 st.subheader("Dataset overview")
 c1, c2, c3, c4 = st.columns(4)
@@ -31,7 +46,7 @@ c4.metric("Missing / blank cells", f"{checks['missing_cells']:,}")
 st.subheader("Quality score")
 st.metric("Overall score", f"{checks['quality_score']}/100")
 st.progress(checks["quality_score"] / 100)
-st.caption("Heuristic score: completeness (50%), row uniqueness (30%), structural health (20%). It is a simple portfolio-project metric, not an industry standard.")
+st.caption("Heuristic score: completeness (50%), row uniqueness (30%), structural health (20%). It is illustrative, not an industry standard.")
 score_cols = st.columns(3)
 score_cols[0].metric("Completeness", f"{checks['completeness_score']}%")
 score_cols[1].metric("Uniqueness", f"{checks['uniqueness_score']}%")
@@ -65,5 +80,7 @@ summary = pd.DataFrame([{
     "structural_health_score": checks["structural_health_score"],
     "duplicate_rows": checks["duplicate_rows"],
     "missing_blank_cells": checks["missing_cells"],
+    "custom_required_columns": ";".join(required_columns),
+    "custom_email_columns": ";".join(email_columns),
 }]).to_csv(index=False).encode("utf-8")
 st.download_button("Download summary CSV", summary, "dataset_summary.csv", "text/csv")
