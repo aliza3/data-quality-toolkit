@@ -1,0 +1,69 @@
+import streamlit as st
+import pandas as pd
+from src.quality_checks import run_quality_checks
+from src.profiling import build_profile
+
+st.set_page_config(page_title="Data Quality Toolkit", page_icon="🔎", layout="wide")
+st.title("🔎 Data Quality Toolkit")
+st.caption("Profile a CSV and review transparent, explainable data-quality checks.")
+
+uploaded = st.file_uploader("Upload a CSV file", type=["csv"])
+if uploaded:
+    try:
+        df = pd.read_csv(uploaded)
+    except Exception as exc:
+        st.error(f"Could not read the CSV: {exc}")
+        st.stop()
+else:
+    st.info("Upload a CSV to analyze, or explore the included sample dataset.")
+    df = pd.read_csv("sample_data/sample_customers.csv")
+
+profile = build_profile(df)
+checks = run_quality_checks(df)
+
+st.subheader("Dataset overview")
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Rows", f"{profile['rows']:,}")
+c2.metric("Columns", profile["columns"])
+c3.metric("Duplicate rows", checks["duplicate_rows"])
+c4.metric("Missing / blank cells", f"{checks['missing_cells']:,}")
+
+st.subheader("Quality score")
+st.metric("Overall score", f"{checks['quality_score']}/100")
+st.progress(checks["quality_score"] / 100)
+st.caption("Heuristic score: completeness (50%), row uniqueness (30%), structural health (20%). It is a simple portfolio-project metric, not an industry standard.")
+score_cols = st.columns(3)
+score_cols[0].metric("Completeness", f"{checks['completeness_score']}%")
+score_cols[1].metric("Uniqueness", f"{checks['uniqueness_score']}%")
+score_cols[2].metric("Structural health", f"{checks['structural_health_score']}%")
+
+st.subheader("Data preview")
+st.dataframe(df.head(100), use_container_width=True)
+
+st.subheader("Column profile")
+st.dataframe(profile["column_profile"], use_container_width=True)
+
+st.subheader("Missing and blank values by column")
+missing = profile["column_profile"][["column", "missing_count", "missing_percent"]]
+st.bar_chart(missing.set_index("column")["missing_count"])
+
+st.subheader("Quality findings")
+if checks["findings"].empty:
+    st.success("No issues were detected by the current checks.")
+else:
+    st.dataframe(checks["findings"], use_container_width=True)
+
+findings_csv = checks["findings"].to_csv(index=False).encode("utf-8")
+st.download_button("Download findings CSV", findings_csv, "quality_findings.csv", "text/csv")
+
+summary = pd.DataFrame([{
+    "rows": profile["rows"],
+    "columns": profile["columns"],
+    "quality_score": checks["quality_score"],
+    "completeness_score": checks["completeness_score"],
+    "uniqueness_score": checks["uniqueness_score"],
+    "structural_health_score": checks["structural_health_score"],
+    "duplicate_rows": checks["duplicate_rows"],
+    "missing_blank_cells": checks["missing_cells"],
+}]).to_csv(index=False).encode("utf-8")
+st.download_button("Download summary CSV", summary, "dataset_summary.csv", "text/csv")
