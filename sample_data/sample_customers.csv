@@ -1,0 +1,7 @@
+customer_id,name,email,age,city
+1001,Amina,amina@example.com,29,Edmonton
+1002,Omar,omar@example.com,34,Calgary
+1003,Sara,,27,Edmonton
+1004,Ali,ali@example.com,41,Red Deer
+1004,Ali,ali@example.com,41,Red Deer
+1005,,unknown-email,22,
