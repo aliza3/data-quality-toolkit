@@ -19,6 +19,8 @@ else:
     df = pd.read_csv("sample_data/sample_customers.csv")
 
 column_names = [str(name) for name in df.columns]
+numeric_ranges = {}
+allowed_values = {}
 with st.sidebar:
     st.header("Custom validation rules")
     required_columns = st.multiselect(
@@ -31,10 +33,45 @@ with st.sidebar:
         options=column_names,
         help="A simple format check. It does not verify that an address exists.",
     )
+
+    with st.expander("Numeric ranges"):
+        st.caption("Set a minimum, maximum, or both. Leave a bound blank for no limit.")
+        for index, column in enumerate(column_names):
+            if st.checkbox(f"Set range for {column}", key=f"range_enabled_{index}"):
+                lower_text = st.text_input(f"Minimum for {column}", key=f"range_min_{index}")
+                upper_text = st.text_input(f"Maximum for {column}", key=f"range_max_{index}")
+                try:
+                    lower = float(lower_text) if lower_text.strip() else None
+                    upper = float(upper_text) if upper_text.strip() else None
+                    if lower is not None and upper is not None and lower > upper:
+                        st.error(f"Minimum cannot exceed maximum for {column}.")
+                    elif lower is not None or upper is not None:
+                        numeric_ranges[column] = (lower, upper)
+                except ValueError:
+                    st.error(f"Enter numeric bounds for {column}, or leave them blank.")
+
+    with st.expander("Allowed values"):
+        st.caption("Enter comma-separated permitted values. Matching is case-sensitive; blank cells are ignored.")
+        for index, column in enumerate(column_names):
+            values_text = st.text_input(
+                f"Allowed values for {column}",
+                key=f"allowed_values_{index}",
+                placeholder="e.g. active, pending, closed",
+            )
+            values = [value.strip() for value in values_text.split(",") if value.strip()]
+            if values:
+                allowed_values[column] = values
+
     st.caption("Custom findings are reported separately and do not affect the heuristic score.")
 
 profile = build_profile(df)
-checks = run_quality_checks(df, required_columns=required_columns, email_columns=email_columns)
+checks = run_quality_checks(
+    df,
+    required_columns=required_columns,
+    email_columns=email_columns,
+    numeric_ranges=numeric_ranges,
+    allowed_values=allowed_values,
+)
 
 st.subheader("Dataset overview")
 c1, c2, c3, c4 = st.columns(4)
@@ -54,10 +91,8 @@ score_cols[2].metric("Structural health", f"{checks['structural_health_score']}%
 
 st.subheader("Data preview")
 st.dataframe(df.head(100), use_container_width=True)
-
 st.subheader("Column profile")
 st.dataframe(profile["column_profile"], use_container_width=True)
-
 st.subheader("Missing and blank values by column")
 missing = profile["column_profile"][["column", "missing_count", "missing_percent"]]
 st.bar_chart(missing.set_index("column")["missing_count"])
@@ -82,5 +117,7 @@ summary = pd.DataFrame([{
     "missing_blank_cells": checks["missing_cells"],
     "custom_required_columns": ";".join(required_columns),
     "custom_email_columns": ";".join(email_columns),
+    "numeric_ranges": repr(numeric_ranges),
+    "allowed_values": repr(allowed_values),
 }]).to_csv(index=False).encode("utf-8")
 st.download_button("Download summary CSV", summary, "dataset_summary.csv", "text/csv")
