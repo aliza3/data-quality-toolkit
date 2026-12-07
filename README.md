@@ -10,14 +10,18 @@ A Python application for profiling CSV datasets and surfacing data-quality issue
 - Detect duplicate rows and column names, missing/whitespace-only values, empty columns, and constant columns
 - Configure required columns and validate required values
 - Apply a simple configurable email-format check to selected columns
+- Set inclusive numeric minimum and/or maximum values for selected columns
+- Define allowed-value lists for categorical columns
 - Display a transparent quality score with completeness, uniqueness, and structural-health components
 - Download findings and dataset summaries as CSV
 
 ## Configurable checks
 
-Use the sidebar to select fields that must exist and contain a value, and select fields that should contain email-like values. The email validation is syntactic only; it does not confirm that an address exists or can receive mail. If a selected field is missing or has duplicate column names, the toolkit reports the issue rather than silently applying a potentially ambiguous rule.
+Use the sidebar to choose required fields and email-format checks. Expand **Numeric ranges** to set a minimum, maximum, or both for a column. Expand **Allowed values** to provide a comma-separated list of permitted values. Allowed-value matching is case-sensitive and trims surrounding whitespace.
 
-Custom rule findings are currently separate from the quality score. This keeps the score's definition stable and avoids pretending that all rule violations have a universal weighting.
+Blank/null cells are ignored by numeric-range and allowed-value rules; use the required-field rule when those cells must be populated. Numeric rules flag populated values that cannot be interpreted as numbers as well as values outside the configured inclusive bounds. A rule targeting a missing column or duplicate column name is reported rather than silently applied to an ambiguous field.
+
+The email validation is syntactic only; it does not confirm that an address exists or can receive mail. Custom rule findings are separate from the quality score. This keeps the score's definition stable and avoids pretending that all rule violations have a universal weighting.
 
 ## Quality score
 
@@ -61,12 +65,13 @@ The included sample CSV is synthetic and intentionally includes duplicate record
 
 ## Limitations
 
-Checks are deliberately simple and transparent. The tool does not infer business rules, prove that data is factually correct, automatically repair records, or treat every flagged issue as an error. Review findings in context before changing data. The email rule checks format only and may not capture every valid email address or every invalid one.
+Checks are deliberately simple and transparent. The tool does not infer business rules, prove that data is factually correct, automatically repair records, or treat every flagged issue as an error. Review findings in context before changing data. The email rule checks format only and may not capture every valid email address or every invalid one. Allowed-value rules are case-sensitive and are manually configured; numeric ranges do not attempt to infer units or convert date-like values.
 
 ## Roadmap
 
-- Numeric ranges, allowed-value lists, and date validation
+- Richer profiling: distributions, outliers, and inconsistent types
+- UI polish and accessibility
+- More edge-case tests and GitHub Actions CI
 - Exportable report with charts
 - Better CSV encoding and parsing-error handling
-- UI polish and accessibility
-- More edge-case and integration tests
+- Deployment and README screenshots/demo
