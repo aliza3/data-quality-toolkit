@@ -107,7 +107,8 @@ else:
     )
     st.bar_chart(numeric_profile.set_index("column")["outlier_count"])
 
-mixed_profile = profile["column_profile"].query("inferred_type_mix.str.startswith('Mixed')", engine="python")
+mixed_mask = profile["column_profile"]["inferred_type_mix"].str.startswith("Mixed")
+mixed_profile = profile["column_profile"].loc[mixed_mask]
 if not mixed_profile.empty:
     st.subheader("Potentially inconsistent column types")
     st.dataframe(
