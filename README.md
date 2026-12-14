@@ -7,6 +7,9 @@ A Python application for profiling CSV datasets and surfacing data-quality issue
 - Upload a CSV or use the included synthetic sample
 - Preview records and summarize row/column counts
 - Profile each column: data type, distinct values, missing/blank count and percentage
+- Summarize numeric columns with minimum, quartiles, median, mean, and maximum
+- Flag potential numeric outliers using the 1.5 × IQR rule
+- Identify columns containing a mixture of numeric and text values
 - Detect duplicate rows and column names, missing/whitespace-only values, empty columns, and constant columns
 - Configure required columns and validate required values
 - Apply a simple configurable email-format check to selected columns
@@ -14,6 +17,14 @@ A Python application for profiling CSV datasets and surfacing data-quality issue
 - Define allowed-value lists for categorical columns
 - Display a transparent quality score with completeness, uniqueness, and structural-health components
 - Download findings and dataset summaries as CSV
+
+## Profiling and outlier interpretation
+
+Numeric summaries include values that are already numeric and strings that can be parsed as numbers. For each column with numeric values, the profile reports count, minimum, first quartile (Q1), median, mean, third quartile (Q3), maximum, and outlier count.
+
+Outliers are identified with the conventional 1.5 × IQR fences: values below Q1 − 1.5 × IQR or above Q3 + 1.5 × IQR. This is a screening heuristic, not proof that a value is wrong. Review flagged values in the context of the dataset and its domain.
+
+Columns containing both numeric and non-numeric populated values are labelled as mixed and show the number of values that could not be parsed as numeric. This is a lightweight consistency signal; it does not infer every possible date, identifier, or domain-specific type.
 
 ## Configurable checks
 
@@ -69,7 +80,6 @@ Checks are deliberately simple and transparent. The tool does not infer business
 
 ## Roadmap
 
-- Richer profiling: distributions, outliers, and inconsistent types
 - UI polish and accessibility
 - More edge-case tests and GitHub Actions CI
 - Exportable report with charts
