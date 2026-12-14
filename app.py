@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 from src.quality_checks import run_quality_checks
 from src.profiling import build_profile
+from src.findings import filter_findings
 
 st.set_page_config(page_title="Data Quality Toolkit", page_icon="🔎", layout="wide")
 st.title("🔎 Data Quality Toolkit")
@@ -121,10 +122,24 @@ missing = profile["column_profile"][["column", "missing_count", "missing_percent
 st.bar_chart(missing.set_index("column")["missing_count"])
 
 st.subheader("Quality findings")
-if checks["findings"].empty:
+all_findings = checks["findings"]
+if all_findings.empty:
     st.success("No issues were detected by the current checks.")
 else:
-    st.dataframe(checks["findings"], use_container_width=True)
+    severity_options = ["High", "Medium", "Low"]
+    available_severities = [value for value in severity_options if value in all_findings["severity"].unique()]
+    available_columns = sorted(all_findings["column"].dropna().astype(str).unique().tolist())
+    filter_col1, filter_col2 = st.columns(2)
+    with filter_col1:
+        selected_severities = st.multiselect("Filter by severity", options=available_severities, default=available_severities, key="finding_severity_filter")
+    with filter_col2:
+        selected_columns = st.multiselect("Filter by column", options=available_columns, default=available_columns, key="finding_column_filter")
+    visible_findings = filter_findings(all_findings, selected_severities, selected_columns)
+    st.caption(f"Showing {len(visible_findings)} of {len(all_findings)} findings.")
+    if visible_findings.empty:
+        st.info("No findings match the selected filters. Adjust the filters to see other findings.")
+    else:
+        st.dataframe(visible_findings, use_container_width=True)
 
 findings_csv = checks["findings"].to_csv(index=False).encode("utf-8")
 st.download_button("Download findings CSV", findings_csv, "quality_findings.csv", "text/csv")
