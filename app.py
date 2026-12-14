@@ -91,8 +91,30 @@ score_cols[2].metric("Structural health", f"{checks['structural_health_score']}%
 
 st.subheader("Data preview")
 st.dataframe(df.head(100), use_container_width=True)
+
 st.subheader("Column profile")
 st.dataframe(profile["column_profile"], use_container_width=True)
+
+st.subheader("Numeric distribution and outliers")
+numeric_profile = profile["column_profile"].query("numeric_count > 0")
+if numeric_profile.empty:
+    st.info("No numeric values were available for distribution summaries.")
+else:
+    st.caption("Quartiles and outliers are calculated from numeric values, including numeric-looking text. Outliers use the 1.5 × IQR rule and are review signals, not automatic errors.")
+    st.dataframe(
+        numeric_profile[["column", "numeric_count", "minimum", "q1", "median", "mean", "q3", "maximum", "outlier_count"]],
+        use_container_width=True,
+    )
+    st.bar_chart(numeric_profile.set_index("column")["outlier_count"])
+
+mixed_profile = profile["column_profile"].query("inferred_type_mix.str.startswith('Mixed')", engine="python")
+if not mixed_profile.empty:
+    st.subheader("Potentially inconsistent column types")
+    st.dataframe(
+        mixed_profile[["column", "inferred_type_mix", "numeric_parse_failures"]],
+        use_container_width=True,
+    )
+
 st.subheader("Missing and blank values by column")
 missing = profile["column_profile"][["column", "missing_count", "missing_percent"]]
 st.bar_chart(missing.set_index("column")["missing_count"])
