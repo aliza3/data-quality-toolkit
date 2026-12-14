@@ -16,7 +16,12 @@ A Python application for profiling CSV datasets and surfacing data-quality issue
 - Set inclusive numeric minimum and/or maximum values for selected columns
 - Define allowed-value lists for categorical columns
 - Display a transparent quality score with completeness, uniqueness, and structural-health components
+- Filter findings interactively by severity and column
 - Download findings and dataset summaries as CSV
+
+## Reviewing findings
+
+The dashboard initially displays all detected findings. Use the severity and column filters to narrow the table; a count shows how many findings match. The findings CSV download always contains all findings, regardless of the active dashboard filters.
 
 ## Profiling and outlier interpretation
 
